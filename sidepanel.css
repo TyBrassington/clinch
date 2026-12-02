@@ -103,7 +103,7 @@ td.done { color: var(--muted); }
 .sec { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
 .sec h3 { margin: 0 0 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .ln { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-.ln span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ln span:first-child { min-width: 0; overflow-wrap: anywhere; }   /* long team names wrap, never cut off */
 .ln span:last-child { color: var(--muted); white-space: nowrap; }
 .ln .up { color: var(--ink); }
 
@@ -117,7 +117,7 @@ td.done { color: var(--muted); }
 #others .meter { height: 4px; margin: 6px 0 0; }
 #others .meter .tick { top: -2px; bottom: -2px; }
 .yn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 2px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-.yn span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yn span:first-child { min-width: 0; overflow-wrap: anywhere; }   /* long team names wrap, never cut off */
 .yn span:not(:first-child) { text-align: right; }
 .yn b { font-weight: 500; }
 .yn .up { color: var(--up); }

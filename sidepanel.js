@@ -95,7 +95,7 @@ const nameOf = id => ((season.teams.find(x => String(x.id) === String(id)) || {}
 function resultName(S, i, w, l) {
   const wp = j => (S.base.G[j] ? S.base.W[j] / S.base.G[j] : 0);
   const gap = j => Math.abs(wp(j) - wp(i));
-  return gap(w) <= gap(l) ? `${nameOf(S.ids[w])} win` : `${nameOf(S.ids[l])} loss`;
+  return gap(w) <= gap(l) ? `${nameOf(S.ids[w])}\u00a0win` : `${nameOf(S.ids[l])}\u00a0loss`;   // win / loss never wraps alone
 }
 // P(team i finishes within k) with this week's results fixed: games are fixed in a separate simulation, this team's
 // median result (if any) is then conditioned on within it
