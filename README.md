@@ -10,6 +10,8 @@ Clinch is a Chrome extension that shows your live fantasy football win probabili
 
 1. Download `clinch.zip` from the [Releases page](https://github.com/TyBrassington/clinch/releases) and unzip it. (Or click the green **Code** button, then **Download ZIP**, and unzip that.)
 
+   <img src="docs/images/install-1-download.png" alt="clinch.zip on the Releases page" width="720">
+
 2. In Chrome, type `chrome://extensions` into the address bar and press Enter.
 
 3. Turn on **Developer mode** (top right).
