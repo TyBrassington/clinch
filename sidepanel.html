@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clinch</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><h1>Clinch</h1><span id="league"></span></div>
+    <span id="live" class="live" hidden>Live</span>
+    <button id="refresh" class="icon" type="button" aria-label="Refresh" title="Refresh">↻</button>
+  </header>
+  <nav id="tabs" class="tabs" hidden>
+    <button type="button" data-tab="matchup" class="on">Matchup</button>
+    <button type="button" data-tab="playoffs">Playoffs</button>
+  </nav>
+  <p id="error" class="error" hidden></p>
+
+  <section id="setup" class="card" hidden>
+    <p>Open your league on ESPN or Sleeper.</p>
+    <form id="sleeperForm" class="row">
+      <input id="sleeperId" inputmode="numeric" pattern="[0-9]{6,}" placeholder="Sleeper league ID" aria-label="Sleeper league ID">
+      <button type="submit">Go</button>
+    </form>
+  </section>
+
+  <section id="pick" class="card" hidden>
+    <select id="team" aria-label="Your team"></select>
+  </section>
+
+  <div id="matchupView">
+    <section id="mine" class="card" hidden></section>
+    <ol id="others" class="card" hidden></ol>
+  </div>
+  <div id="playoffView" hidden>
+    <section id="standings" class="card"></section>
+    <section id="teamCard" class="card" hidden></section>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
