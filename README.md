@@ -1,5 +1,7 @@
 # Clinch
 
+<a href="https://github.com/TyBrassington/clinch/releases"><img src="https://img.shields.io/github/downloads/TyBrassington/clinch/total?style=for-the-badge&color=2a78d6&logo=googlechrome&logoColor=white" alt="Downloads" height="36"></a>
+
 Clinch is a Chrome extension that shows your live fantasy football win probability next to ESPN's or Sleeper's own number, plus your playoff odds and exactly what it takes to clinch.
 
 <img src="docs/images/clinch-panel.png" alt="The Clinch side panel: the Matchup tab and the Playoffs tab" width="720">
