@@ -66,7 +66,7 @@ for (const c of cases) {
   check(Math.abs(sumP - c.nPlayoff) < 1e-9, `sum pPlayoff = nPlayoff (${sumP}) case ${c.seed}`);
   for (const t of sim.teams) check(Math.abs(t.rank.reduce((a, b) => a + b, 0) - 1) < 1e-9, 'rank dist sums to 1');
   for (let i = 0; i < S.n; i++) {
-    for (const k of [c.nPlayoff, 1]) {
+    for (const k of [c.nPlayoff, 1, S.n - 1]) {           // playoffs, #1 seed, not last
       const sc = scenarios(S, i, k);
       if (!sc) continue;
       const openIdx = S.curG.map((g, gi) => gi).filter(gi => !S.curG[gi].final);

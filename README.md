@@ -55,9 +55,9 @@ Clinch is a Chrome extension that shows your live fantasy football win probabili
 **Playoffs tab** (during the regular season)
 
 - Every team's odds to make the playoffs, get a bye and take the #1 seed. "In" and "Out" mean it's settled.
-- Tap any team to see where it can finish and its odds in each race.
+- Tap any team to see where it can finish and its odds in each race, including **last place** for leagues with a last-place punishment. "Safe" and "Last" mean it's settled.
 - **"… odds if…"**: the results this week that matter most, and how much each one moves the odds (+ or −). **Best case** and **Worst case** are every listed game going the team's way, or every one going against it.
-- **"Clinch … with"** and **"Eliminated from … contention with"**: the exact results that settle it this week.
+- **"Clinch … with"** and **"Eliminated from … contention with"** (for last place, **"Safe from last place with"** and **"Locked into last place with"**): the exact results that settle it this week.
 
 <img src="docs/images/panel-clinch-card.png" alt="A team card: #1 seed odds if each result happens, and the results that clinch the #1 seed" width="400">
 

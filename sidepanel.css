@@ -96,8 +96,9 @@ td.done { color: var(--muted); }
   font-variant-numeric: tabular-nums; min-width: 0; }
 .seeds .sd i { display: block; width: 100%; max-width: 30px; border-radius: 3px 3px 0 0; background: var(--ours); min-height: 1px; }
 .seeds .sd.out i { background: var(--track); }
+.seeds .sd.last i { background: var(--dn); }
 .seeds .sd .v { color: var(--ink); }
-.chips { display: flex; gap: 6px; margin-top: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .chips button { background: var(--bg); color: var(--muted); font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
 .chips button.on { background: var(--ours); color: #fff; }
 .sec { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }

@@ -122,26 +122,32 @@ function renderTeam(M, i, myIdx) {
   const t = sim.teams[i];
   const card = $('teamCard');
   card.hidden = false;
-  // finishing spot: each playoff seed, then out
+  // finishing spot: each playoff seed, then out, then last (when last place is not itself a playoff spot)
+  const hasLast = S.n - 1 > nP, pLast = t.rank[S.n - 1];
   const bars = [];
   for (let r = 0; r < nP; r++) bars.push([String(r + 1), t.rank[r], '']);
-  bars.push(['Out', 1 - t.pPlayoff, 'out']);
+  bars.push(['Out', 1 - t.pPlayoff - (hasLast ? pLast : 0), 'out']);
+  if (hasLast) bars.push(['Last', pLast, 'last']);
   const mx = Math.max(...bars.map(b => b[1]), 1e-9);
   let html = `<div class="tt${i === myIdx ? ' me' : ''}">${esc(nameOf(S.ids[i]))}</div><div class="seeds">`
     + bars.map(([lab, p, c], n) => `<div class="sd ${c}" style="--k:${n}"><span class="v">${p >= 0.005 ? Math.round(100 * p) : ''}</span><i style="height:${(36 * p / mx).toFixed(1)}px"></i><span>${lab}</span></div>`).join('')
     + '</div>';
 
-  // everything still open for this team (playoffs, bye, #1 seed); pick which one the rest of the card is about
-  // label: the chip; odds / spot / race: "Playoff odds if…", "Clinch a playoff spot with", "Eliminated from playoff contention with"
-  const stakes = [{ id: 'playoffs', k: nP, label: 'Playoffs', odds: 'Playoff', spot: 'a playoff spot', race: 'playoff', p: t.pPlayoff }];
-  if (nB > 1) stakes.push({ id: 'bye', k: nB, label: 'Bye', odds: 'Bye', spot: 'a bye', race: 'bye', p: t.pBye });
-  if (nP > 1) stakes.push({ id: 'first', k: 1, label: '#1 seed', odds: '#1 seed', spot: 'the #1 seed', race: '#1 seed', p: t.pFirst });
+  // everything still open for this team (playoffs, bye, #1 seed, last place); pick which one the rest of the card is about.
+  // Each stake is "finish within k" (p); label: the chip; odds: "Playoff odds if…"; inT / outT: the scenario titles.
+  // Last place is k = n - 1 (finish anywhere but last), shown the other way round (inv): the chance of finishing last.
+  const mk = (id, k, label, odds, spot, race, p) => ({ id, k, label, odds, p, inT: `Clinch ${spot} with`, outT: `Eliminated from ${race} contention with` });
+  const stakes = [mk('playoffs', nP, 'Playoffs', 'Playoff', 'a playoff spot', 'playoff', t.pPlayoff)];
+  if (nB > 1) stakes.push(mk('bye', nB, 'Bye', 'Bye', 'a bye', 'bye', t.pBye));
+  if (nP > 1) stakes.push(mk('first', 1, '#1 seed', '#1 seed', 'the #1 seed', '#1 seed', t.pFirst));
+  if (hasLast) stakes.push({ id: 'last', k: S.n - 1, label: 'Last place', odds: 'Last place', p: 1 - pLast, inv: true,
+    inT: 'Safe from last place with', outT: 'Locked into last place with' });
   const open = stakes.map(st => ({ ...st, e: exact(M, i, st.k) }))
     .filter(st => !(st.e ? st.e.clinched || st.e.eliminated : st.p >= 0.9995 || st.p <= 0.0005));
   // the one you picked last, else the first that is still a real question
   const stake = open.find(st => st.id === stakePick) || open.find(st => st.p > 0.01 && st.p < 0.99) || open[0] || null;
   const sc = stake ? stake.e : null;
-  if (open.length) html += '<div class="chips">' + open.map(st => `<button type="button" data-stake="${st.id}"${st === stake ? ' class="on"' : ''}>${st.label} ${pct(st.p)}</button>`).join('') + '</div>';
+  if (open.length) html += '<div class="chips">' + open.map(st => `<button type="button" data-stake="${st.id}"${st === stake ? ' class="on"' : ''}>${st.label} ${pct(st.inv ? 1 - st.p : st.p)}</button>`).join('') + '</div>';
   if (stake && S.curG.length) {
     const k = stake.k;
     const openIdx = S.curG.map((x, gi) => gi).filter(gi => !S.curG[gi].final);
@@ -160,13 +166,15 @@ function renderTeam(M, i, myIdx) {
     const holds = (cons, m, med) => cons.every(([key, bit]) => (key === MED ? (med >> i) & 1 : (m >> key) & 1) === bit);
     const cond = cons => conditional(S, sim, i, k, (m, med) => holds(cons, m, med));
     const flip = cons => cons.map(([key, bit]) => [key, 1 - bit]);
-    // each cell: settled (In / Out) or the change from the team's odds now, in points
+    // each cell: settled (In / Out, or Safe / Last) or the change from the team's odds now, in points; green is good for
+    // the team, so for last place a drop is green
     const cell = (cons, p) => {
       const s = settled(cons);
-      if (s) return `<b class="${s === 'In' ? 'up' : 'dn'}">${s}</b>`;
+      if (s) return `<b class="${s === 'In' ? 'up' : 'dn'}">${stake.inv ? (s === 'In' ? 'Safe' : 'Last') : s}</b>`;
       if (p == null) return '';
-      const d = Math.round(100 * (p - stake.p));
-      return d > 0 ? `<b class="up">+${d}%</b>` : d < 0 ? `<b class="dn">−${-d}%</b>` : '0%';
+      const d = Math.round(100 * (p - stake.p)), v = stake.inv ? -d : d;
+      const txt = v > 0 ? `+${v}%` : `−${-v}%`;
+      return d > 0 ? `<b class="up">${txt}</b>` : d < 0 ? `<b class="dn">${txt}</b>` : '0%';
     };
     // the games that matter this week: { r: the result that helps, y / n: odds if it happens / if not, and both names }
     const games = [];
@@ -220,13 +228,13 @@ function scenarioHtml(M, i, k, sc, st) {
     return resultName(S, i, S.ix.get(String(winner)), S.ix.get(String(loser)));
   };
   const term = t => t.map(lit).sort((a, b) => (a === 'Win' || a === 'Loss' ? -1 : b === 'Win' || b === 'Loss' ? 1 : 0)).join(' + ');
-  const titles = [`Clinch ${st.spot} with`, `Eliminated from ${st.race} contention with`, sc.final ? 'Comes down to tiebreaker' : null];
+  const titles = [st.inT, st.outT, sc.final ? 'Comes down to tiebreaker' : null];
   let html = '';
   const block = (title, terms, withP) => {
     if (!title || !terms.length || terms.some(t => !t.length)) return '';
     return `<div class="sec"><h3>${esc(title)}</h3>` + terms.slice(0, 6).map(t => {
       const p = withP ? termProb(S, sim, i, k, t, openIdx.length, openIdx) : null;
-      return `<div class="ln"><span>${esc(term(t))}</span><span>${p ? pct(p.p) : ''}</span></div>`;
+      return `<div class="ln"><span>${esc(term(t))}</span><span>${p ? pct(st.inv ? 1 - p.p : p.p) : ''}</span></div>`;
     }).join('') + '</div>';
   };
   html += block(titles[0], sc.inTerms, false);
