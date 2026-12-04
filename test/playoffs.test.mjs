@@ -1,7 +1,7 @@
 // Playoff engine self-consistency: exact clinch/elimination calls must agree with the simulation (an IN combination
 // must give 100% in every simulated season, OUT 0%), probabilities must add up, and lineups must respect slots.
 // Usage: node test/playoffs.test.mjs
-import { prepare, simulate, scenarios, conditional, bestLineup, DEFAULT_HP } from '../lib/playoffs.js';
+import { prepare, simulate, scenarios, conditional, bestLineup, seedOrder, DEFAULT_HP, TIEBREAKS } from '../lib/playoffs.js';
 
 let fails = 0;
 const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL', msg); } };
@@ -9,7 +9,7 @@ const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL', msg); } };
 function rng(seed) { let s = seed >>> 0; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9 >>> 0) / 4294967296); }
 const NFL = ['KC', 'BUF', 'DAL', 'PHI', 'SF', 'SEA', 'MIA', 'NYJ', 'DET', 'GB', 'CIN', 'BAL', 'LAR', 'ARI', 'MIN', 'CHI'];
 
-function league({ n = 8, R = 14, w = 13, nPlayoff = 4, divs = 0, median = false, seed = 1 }) {
+function league({ n = 8, R = 14, w = 13, nPlayoff = 4, divs = 0, median = false, seed = 1, tiebreak = ['PF'], final = false }) {
   const r = rng(seed);
   const teams = Array.from({ length: n }, (_, i) => ({ id: i + 1, name: `T${i + 1}`, div: divs ? (i % divs) : null }));
   // round-robin-ish schedule
@@ -29,9 +29,13 @@ function league({ n = 8, R = 14, w = 13, nPlayoff = 4, divs = 0, median = false,
   for (let u = w + 1; u <= R; u++) { nfl[u] = {}; for (let k = 0; k < NFL.length; k += 2) { nfl[u][NFL[k]] = NFL[k + 1]; nfl[u][NFL[k + 1]] = NFL[k]; } }
   const starters = [];
   teams.forEach(t => bestLineup(rosters[t.id], SLOTS).forEach(p => starters.push({ tid: t.id, pos: p.pos, m: p.m, nfl: p.nfl, opp: null })));
+  // final: this week's games are over (scores with decimals, so no exact PF ties)
+  const current = final
+    ? { week: w, games: games.filter(g => g.week === w).map(g => ({ a: g.a, b: g.b, ma: 80 + 60 * r(), mb: 80 + 60 * r(), va: 0, vb: 0, c: 0, final: true })) }
+    : { week: w, starters };
   return { key: `syn:${seed}`, week: w, firstWeek: 1, lastRegWeek: R, rec: 1, teams,
-    rules: { nPlayoff, nBye: 2 ** Math.ceil(Math.log2(nPlayoff)) - nPlayoff, median, divWinnersFirst: divs >= 2, tiebreak: ['PF'] },
-    weekScores, games, current: { week: w, starters }, rosters, slots: SLOTS, nfl };
+    rules: { nPlayoff, nBye: 2 ** Math.ceil(Math.log2(nPlayoff)) - nPlayoff, median, divWinnersFirst: divs >= 2, tiebreak },
+    weekScores, games, current, rosters, slots: SLOTS, nfl };
 }
 const SLOTS = ['QB', 'RB', 'RB', 'WR', 'WR', 'TE', 'FLEX', 'K', 'DEF'];
 
@@ -57,8 +61,9 @@ const cases = [
   { n: 12, R: 14, w: 14, nPlayoff: 6, divs: 2, median: true, seed: 7 },
   { n: 8, R: 14, w: 12, nPlayoff: 4, seed: 8 },
 ];
+const CHAINS = [TIEBREAKS.sleeper, TIEBREAKS.H2H_RECORD, TIEBREAKS.INTRA_DIVISION_RECORD];
 let nIn = 0, nOut = 0, nOpen = 0;
-for (const c of cases) {
+for (const c of cases.flatMap(c => CHAINS.map(tiebreak => ({ ...c, tiebreak })))) {
   const inp = league(c);
   const S = prepare(inp, { a: 0, b: 1, tau2: 30, c: 1.2, d: 2 });
   const sim = simulate(S, { n: 4000, seed: 7 });
@@ -78,8 +83,8 @@ for (const c of cases) {
           return true;
         });
         if (!pr || pr.n < 5) continue;
-        if (sc.status[comb] === 1) { nIn++; check(pr.p === 1, `IN but sim ${pr.p} (case ${c.seed} team ${i} k ${k} comb ${comb})`); }
-        else if (sc.status[comb] === -1) { nOut++; check(pr.p === 0, `OUT but sim ${pr.p} (case ${c.seed} team ${i} k ${k} comb ${comb})`); }
+        if (sc.status[comb] === 1) { nIn++; check(pr.p === 1, `IN but sim ${pr.p} (case ${c.seed} ${c.tiebreak[0]} team ${i} k ${k} comb ${comb})`); }
+        else if (sc.status[comb] === -1) { nOut++; check(pr.p === 0, `OUT but sim ${pr.p} (case ${c.seed} ${c.tiebreak[0]} team ${i} k ${k} comb ${comb})`); }
         else nOpen++;
       }
       // the minimized terms must reproduce the status table exactly
@@ -134,6 +139,27 @@ console.log(`forced combos checked: ${nForced}`);
     const sim = simulate(prepare(inp, DEFAULT_HP, mode), { n: 2000 });
     check(Math.abs(sim.teams.reduce((a, t) => a + t.pPlayoff, 0) - 6) < 1e-9, `${mode} sums`);
   }
+}
+// last week over: every call is settled (the tiebreaks decide every tie) and matches the final standings
+let nFinal = 0;
+for (const c of cases) for (const tiebreak of CHAINS) {
+  const S = prepare(league({ ...c, w: c.R, final: true, tiebreak }), { a: 0, b: 1, tau2: 30, c: 1.2, d: 2 });
+  const sim = simulate(S, { n: 1, seed: 3 });
+  for (let i = 0; i < S.n; i++) for (const k of [c.nPlayoff, 2, 1, S.n - 1]) {
+    const sc = scenarios(S, i, k), want = sim.ranks[i] <= k ? 1 : -1;
+    nFinal++;
+    check(sc && sc.status.length === 1 && sc.status[0] === want, `final week: status ${sc && sc.status[0]} want ${want} (case ${c.seed} ${tiebreak[0]} team ${i} k ${k})`);
+  }
+}
+console.log(`final-week calls checked: ${nFinal}`);
+// ESPN's example of the reset: A, B, D tied; B and D never met, so H2H is skipped and B takes the seed on PF; then A and
+// D start again from H2H, and D beat A, so D is next although A has more PF
+{
+  const st = { W: Float64Array.of(7, 7, 7), G: Float64Array.of(12, 12, 12), PF: Float64Array.of(900, 918, 880), PA: new Float64Array(3),
+    H: Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0), HG: Float64Array.of(0, 1, 1, 1, 0, 0, 1, 0, 0), DW: new Float64Array(3), DG: new Float64Array(3) };
+  const S = { n: 3, div: Int8Array.of(-1, -1, -1), useDiv: false, nDiv: 0, rules: { tiebreak: TIEBREAKS.H2H_RECORD } };
+  const { order } = seedOrder(S, st, () => 0.5);
+  check(order.join() === '1,2,0', `ESPN reset example: order ${order.join()} want B, D, A (1,2,0)`);
 }
 console.log(`combos checked: IN ${nIn}, OUT ${nOut}, OPEN ${nOpen}`);
 console.log(fails ? `${fails} FAILED` : 'all passed');

@@ -142,8 +142,10 @@ function renderTeam(M, i, myIdx) {
   if (nP > 1) stakes.push(mk('first', 1, '#1 seed', '#1 seed', 'the #1 seed', '#1 seed', t.pFirst));
   if (hasLast) stakes.push({ id: 'last', k: S.n - 1, label: 'Last place', odds: 'Last place', p: 1 - pLast, inv: true,
     inT: 'Safe from last place with', outT: 'Locked into last place with' });
+  // a race gets a chip while it is still open, and not when the team's side of it never happens in the simulation
+  // (only a tiebreak it can't realistically win keeps it alive)
   const open = stakes.map(st => ({ ...st, e: exact(M, i, st.k) }))
-    .filter(st => !(st.e ? st.e.clinched || st.e.eliminated : st.p >= 0.9995 || st.p <= 0.0005));
+    .filter(st => !(st.e ? st.e.clinched || st.e.eliminated : st.p >= 0.9995) && st.p > 0.0005);
   // the one you picked last, else the first that is still a real question
   const stake = open.find(st => st.id === stakePick) || open.find(st => st.p > 0.01 && st.p < 0.99) || open[0] || null;
   const sc = stake ? stake.e : null;
