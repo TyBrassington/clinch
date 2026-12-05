@@ -4,7 +4,7 @@
 
 Clinch is a Chrome extension that shows your live fantasy football win probability next to ESPN's or Sleeper's own number, plus your playoff odds and exactly what it takes to clinch.
 
-<img src="docs/images/clinch-panel.png" alt="The Clinch side panel: the Matchup tab and the Playoffs tab" width="720">
+<img src="docs/images/clinch-panel.png" alt="The Clinch side panel: the This week tab and the Season tab" width="720">
 
 > **The Chrome Web Store listing is under review.** Until it's approved, you can install Clinch from this page. It takes about a minute.
 
@@ -46,21 +46,21 @@ Clinch is a Chrome extension that shows your live fantasy football win probabili
 
 ## What you get
 
-**Matchup tab**
+**This week tab**
 
-- Your live win probability, with ESPN's or Sleeper's own number next to it (the small tick on the bar).
+- Your live win probability, with ESPN's or Sleeper's own number next to it (the labelled line on the bar).
 - Points so far and projected final scores, for your matchup and every other one in your league.
 - The number on the Clinch icon is your win chance. It updates every minute while games are on.
 
-**Playoffs tab** (during the regular season)
+**Season tab** (during the regular season)
 
 - Every team's odds to make the playoffs, get a bye and take the #1 seed. "In" and "Out" mean it's settled.
 - Ties in the standings follow your league's tiebreakers: points for on Sleeper, and your league's order on ESPN (points for or head-to-head first, then division record, points against and a coin flip), seeded one team at a time as ESPN does. A points-for lead settles a tie only once it can't be overturned: when the games are over, or when the gap is bigger than any swing in three seasons of league data.
-- Tap any team to see where it can finish and its odds in each race, including **last place** for leagues with a last-place punishment. "Safe" and "Last" mean it's settled.
-- **"… odds if…"**: the results this week that matter most, and how much each one moves the odds (+ or −). **Best case** and **Worst case** are every listed game going the team's way, or every one going against it.
+- Tap any team to see where it can finish and its odds in each race, including **last place** for leagues with a last-place punishment. "Safe" and "Locked" mean it's settled.
+- **"… odds if"**: the results this week that matter most, and the team's chance after each one. **Best case** and **Worst case** are every listed game going the team's way, or every one going against it.
 - **"Clinch … with"** and **"Eliminated from … contention with"** (for last place, **"Safe from last place with"** and **"Locked into last place with"**): the exact results that settle it this week.
 
-<img src="docs/images/panel-clinch-card.png" alt="A team card: #1 seed odds if each result happens, and the results that clinch the #1 seed" width="400">
+<img src="docs/images/panel-clinch-card.png" alt="A team's card: its finish odds, its #1 seed odds after each result, and the results that clinch the #1 seed" width="400">
 
 Clinch works with ESPN and Sleeper leagues. Yahoo, IDP and best-ball leagues aren't supported.
 
@@ -79,17 +79,4 @@ We tested Clinch on 241 public Sleeper leagues from the 2025 season (17,690 matc
 
 Clinch is released under the [MIT License](LICENSE).
 
-The panel uses the Barlow fonts by The Barlow Project Authors, under the SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OFL.txt)).
-
-## For developers
-
-The tests need Node 18 or newer:
-
-```
-node test/playoffs.test.mjs        # clinch and elimination calls agree with the simulation
-node test/parity.test.mjs          # the JavaScript model matches the original Python model
-node test/scoring.test.mjs         # fantasy scoring matches the original Python scorer
-node test/espn_adapter.test.mjs    # needs saved ESPN payloads, see the top of the file
-```
-
-`node test/sleeper_live.mjs <leagueId>` and `node test/background_smoke.mjs <leagueId>` run against the live Sleeper API with any league ID. `tools/build-zip.sh` builds `dist/clinch.zip` for a release.
+The panel uses the Archivo font by The Archivo Project Authors, under the SIL Open Font License 1.1 ([fonts/OFL.txt](fonts/OFL.txt)).

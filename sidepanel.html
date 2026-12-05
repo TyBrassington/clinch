@@ -2,41 +2,49 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Clinch</title>
 <link rel="stylesheet" href="sidepanel.css">
 </head>
 <body>
-  <header>
-    <div class="brand"><h1>Clinch</h1><span id="league"></span></div>
-    <span id="live" class="live" hidden>Live</span>
-    <button id="refresh" class="icon" type="button" aria-label="Refresh" title="Refresh">↻</button>
-  </header>
-  <nav id="tabs" class="tabs" hidden>
-    <button type="button" data-tab="matchup" class="on">Matchup</button>
-    <button type="button" data-tab="playoffs">Playoffs</button>
-  </nav>
-  <p id="error" class="error" hidden></p>
-
-  <section id="setup" class="card" hidden>
-    <p>Open your league on ESPN or Sleeper.</p>
-    <form id="sleeperForm" class="row">
-      <input id="sleeperId" inputmode="numeric" pattern="[0-9]{6,}" placeholder="Sleeper league ID" aria-label="Sleeper league ID">
-      <button type="submit">Go</button>
-    </form>
-  </section>
-
-  <section id="pick" class="card" hidden>
-    <select id="team" aria-label="Your team"></select>
-  </section>
-
-  <div id="matchupView">
-    <section id="mine" class="card" hidden></section>
-    <ol id="others" class="card" hidden></ol>
+  <div class="top">
+    <header class="hd">
+      <h1 class="wordmark">Clinch</h1>
+      <span id="live" class="live" hidden><i></i>Live</span>
+      <button id="refresh" class="icon-btn" type="button" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9"/><path d="M13.5 2.5v3h-3"/></svg></button>
+      <p id="league" class="hd-meta sm muted" hidden></p>
+    </header>
+    <div id="tabs" class="seg" role="tablist" aria-label="Views" hidden>
+      <button id="tab-week" class="tab" type="button" role="tab" data-tab="matchup" aria-controls="weekView" aria-selected="true" tabindex="0">This week</button>
+      <button id="tab-season" class="tab" type="button" role="tab" data-tab="playoffs" aria-controls="seasonView" aria-selected="false" tabindex="-1">Season</button>
+    </div>
   </div>
-  <div id="playoffView" hidden>
-    <section id="standings" class="card"></section>
-    <section id="teamCard" class="card" hidden></section>
-  </div>
+  <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+
+  <main>
+    <p id="error" class="notice" role="alert" hidden></p>
+
+    <section id="setup" class="setup" aria-label="Set up" hidden>
+      <p>Open your league on ESPN or Sleeper.</p>
+      <form id="sleeperForm" class="field-row">
+        <input id="sleeperId" class="field" inputmode="numeric" pattern="[0-9]{6,}" placeholder="Sleeper league ID" aria-label="Sleeper league ID" autocomplete="off">
+        <button class="btn" type="submit">Go</button>
+      </form>
+    </section>
+
+    <div id="pick" class="select" hidden>
+      <select id="team" class="field" aria-label="Your team"></select>
+      <svg class="chev" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.25 7 9l4-3.75"/></svg>
+    </div>
+
+    <p id="empty" class="empty muted" hidden></p>
+
+    <div id="weekView">
+      <section id="mine" class="slab" aria-labelledby="mineH" hidden></section>
+      <section id="others" class="games-sec" aria-labelledby="othersH" hidden></section>
+    </div>
+    <section id="seasonView" class="st" role="tabpanel" aria-labelledby="tab-season" hidden></section>
+  </main>
 
   <script type="module" src="sidepanel.js"></script>
 </body>
