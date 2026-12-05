@@ -87,7 +87,7 @@ function exact(M, i, k) {
 // small enough to settle every team's clinch / elimination exactly?
 const allExact = M => M.S.curG.filter(g => !g.final).length + M.S.fut.length <= 16;
 
-const nameOf = id => ((season.teams.find(x => String(x.id) === String(id)) || {}).name) || `Team ${id}`;
+const nameOf = id => String((season.teams.find(x => String(x.id) === String(id)) || {}).name ?? '').trim() || `Team ${id}`;
 
 function renderSeason() {
   const el = $('seasonView');
@@ -112,13 +112,13 @@ function renderSeason() {
       + `<span class="who"><span class="named">${name(nameOf(id))}${i === myIdx ? YOU : ''}</span>`
       + `<span class="pairs sm muted"><span>${rec(S.base.W[i], S.base.G[i])}</span><span>${S.base.PF[i].toFixed(0)} PF</span></span></span>`
       + cell('Playoffs', (ex && word(exact(M, i, nP))) || pct(t.pPlayoff)) + (nB ? cell('Bye', (ex && word(exact(M, i, nB))) || pct(t.pBye)) : '')
-      + CHEV + '</button>' + (isOpen ? teamCard(M, i, myIdx) : '') + '</li>';
+      + CHEV + '</button>' + (isOpen ? teamCard(M, i) : '') + '</li>';
   });
   el.classList.toggle('nobye', !nB);
-  // the playoff line sits between two lists, so the standings stay lists of teams and nothing else
+  // the playoff threshold sits between two lists, so the standings stay lists of teams and nothing else
   el.innerHTML = `<div class="st-head st-grid"><h2>Standings</h2><span class="sm muted end" aria-hidden="true">Playoffs</span>${nB ? '<span class="sm muted end" aria-hidden="true">Bye</span>' : ''}<span></span></div>`
     + `<ol>${rows.slice(0, nP).join('')}</ol>`
-    + (rows.length > nP ? `<p class="cut sm">Playoff line</p><ol start="${nP + 1}">${rows.slice(nP).join('')}</ol>` : '');
+    + (rows.length > nP ? `<p class="cut sm">Playoff threshold</p><ol start="${nP + 1}">${rows.slice(nP).join('')}</ol>` : '');
 }
 
 // another game's result, named by the team closer to team i in the standings ("X win" / "Y loss")
@@ -127,11 +127,12 @@ function resultName(S, i, w, l) {
   const gap = j => Math.abs(wp(j) - wp(i));
   return gap(w) <= gap(l) ? [nameOf(S.ids[w]), 'win'] : [nameOf(S.ids[l]), 'loss'];
 }
-// a team's own result is "Win" or "Loss" on your card and carries the team's name on anyone else's
-const ownResult = (S, i, myIdx) => s => (i === myIdx ? [null, s] : [nameOf(S.ids[i]), s.toLowerCase()]);
+// a team's own result is just "Win" or "Loss" (or its median result) on its own card, whoever's card it is: the card
+// already says whose it is
+const own = s => [null, s];
 // A result is [team, outcome], or a plain label ("Best case"). As text the two are joined so the outcome never wraps
 // alone. As markup the outcome after a team's name takes the secondary colour, same size and weight; an outcome that
-// stands alone (your own "Win") is the whole label and keeps the primary colour.
+// stands alone (a team's own "Win") is the whole label and keeps the primary colour.
 const resultText = r => (typeof r === 'string' ? r : r[0] ? `${r[0]}\u00a0${r[1]}` : r[1]);
 const resultHtml = r => (typeof r === 'string' || !r[0] ? esc(resultText(r)) : `${esc(r[0])}\u00a0<span class="muted">${esc(r[1])}</span>`);
 const BEAT = 'Beat median', BELOW = 'Below median';
@@ -156,11 +157,10 @@ function forced(M, i, k, cons) {
 
 // the open team's card: finish odds, the races still open (pick one), the settled ones, then the picked race's
 // "odds if" list and its clinch / elimination scenarios
-function teamCard(M, i, myIdx) {
+function teamCard(M, i) {
   const { S, sim } = M;
   const nP = S.rules.nPlayoff, nB = S.rules.nBye || 0;
   const t = sim.teams[i];
-  const own = ownResult(S, i, myIdx);
   // finishing spot: each playoff seed, then out, then last (when last place is not itself a playoff spot); Out and Last
   // only when they can still happen. The chart is scaled to this team's tallest column.
   const hasLast = S.n - 1 > nP, pLast = t.rank[S.n - 1];
@@ -254,7 +254,16 @@ function teamCard(M, i, myIdx) {
       return { ...x, s: Math.max(sy, sn), row: sy >= sn ? [x.good, [x.r], x.y] : [x.bad, flip([x.r]), x.n] };
     });
     const shown = rows.filter(x => x.own).concat(rows.filter(x => !x.own).sort((a, b) => b.s - a.s));
-    const line = (lab, v, cls = '') => `<li class="if${cls}"><span class="if-l">${resultHtml(lab)}</span>`
+    // is the team better or worse off after it than it is now (the race's chance in the picker)? 2 points or more
+    // either way counts, and so does a result that settles the race; for last place a lower chance is the better one
+    const now = Math.round(100 * (stake.inv ? 1 - stake.p : stake.p));
+    const dir = v => {
+      if (v[0] === 'In' || v[0] === 'Safe') return 'up';
+      if (v[0] === 'Out' || v[0] === 'Locked') return 'down';
+      const d = Math.round(v[1]) - now;
+      return Math.abs(d) < 2 ? 'same' : (d > 0) !== !!stake.inv ? 'up' : 'down';
+    };
+    const line = (lab, v, cls = '') => `<li class="if${cls}" data-dir="${dir(v)}"><span class="if-l">${resultHtml(lab)}</span>`
       + `<span class="meter" aria-hidden="true"><i data-g="m:${esc(S.ids[i])}:${stake.id}:${esc(resultText(lab))}" style="--v:${v[1].toFixed(1)}"${ends(v[1])}></i></span><span class="fig">${esc(v[0])}</span></li>`;
     if (shown.length) {
       html += `<div class="sec"><h4 class="sm muted">${esc(stake.odds)} odds if</h4><ul class="ifs">` + shown.map(x => line(x.row[0], after(x.row[1], x.row[2]))).join('');
@@ -266,12 +275,12 @@ function teamCard(M, i, myIdx) {
       }
       html += '</ul></div>';
     }
-    if (sc) html += scenarioHtml(M, i, k, sc, stake, own);
+    if (sc) html += scenarioHtml(M, i, k, sc, stake);
   }
   return html + '</div>';
 }
 
-function scenarioHtml(M, i, k, sc, st, own) {
+function scenarioHtml(M, i, k, sc, st) {
   const { S, sim } = M;
   const openIdx = S.curG.map((g, gi) => gi).filter(gi => !S.curG[gi].final);
   // [text, 0 for the team's own game (listed first) or 1]

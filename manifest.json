@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Clinch",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "minimum_chrome_version": "117",
   "description": "Live win probability and playoff odds, with exact clinch scenarios, for ESPN and Sleeper fantasy football leagues. Read-only.",
   "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },

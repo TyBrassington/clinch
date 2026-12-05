@@ -35,8 +35,9 @@
   --coal-950:#10100D; --coal-900:#1A1A16; --coal-800:#2B2B25; --coal-600:#47473E;
   --bone-50:#F3F2EA; --bone-400:#A5A498;
   --volt-400:#D8F23A; --volt-600:#A3B826; --volt-900:#3F4708;
-  /* semantics */
-  color-scheme:light dark;
+  --mint-400:#6EF0B5; --coral-500:#F8674F; --pine-700:#0A5F44; --brick-700:#A3221B;
+  /* semantics: the light palette. Not in use while the panel is always dark (see the dark block below). */
+  color-scheme:light;
   --color-bg-page:var(--paper-50);
   --color-bg-surface:var(--paper-100);
   --color-bg-sunken:var(--paper-200);
@@ -57,6 +58,10 @@
   --color-text-on-accent-secondary:var(--volt-900);
   --color-mark-on-accent:var(--ink-950);
   --color-mark-track-on-accent:var(--volt-600);
+  /* better / worse than now, in "odds if". The light values meet contrast on paper (text 6:1 on the card, bars 3.7:1
+     on their track) but have not been looked at in the panel: check them before light comes back. */
+  --color-good:var(--pine-700);
+  --color-bad:var(--brick-700);
 
   /* type outside the main card: three text sizes, one heading size, two weights, one width */
   --text-sm:.75rem; --text-md:.875rem; --text-lg:1.25rem; --text-heading:1.125rem;
@@ -71,7 +76,12 @@
   --ease-out:cubic-bezier(.2,.7,.2,1); /* drawing in */
   --ease-move:cubic-bezier(.2,0,0,1);  /* travelling from one value to the next */
 }
-@media (prefers-color-scheme:dark){:root{
+/* The panel is always dark: sidepanel.html puts data-theme="dark" on <html>, whatever the system theme is. The light
+   palette above is kept for later. To bring light back and follow the system again: take data-theme and the color-scheme
+   meta out of sidepanel.html, turn this rule back into @media (prefers-color-scheme:dark){:root{ … }} and set
+   color-scheme:light dark on :root above. */
+:root[data-theme="dark"]{
+  color-scheme:dark;
   --color-bg-page:var(--coal-950);
   --color-bg-surface:var(--coal-900);
   --color-bg-sunken:var(--coal-800);
@@ -86,7 +96,9 @@
   --color-mark:var(--bone-50);
   --color-mark-track:var(--coal-600);
   --color-accent-outline:var(--volt-400);
-}}
+  --color-good:var(--mint-400);
+  --color-bad:var(--coral-500);
+}
 
 /* ---------- base ---------- */
 html{-webkit-font-smoothing:antialiased;background:var(--color-bg-page);overflow-x:hidden;scroll-padding-block-start:var(--top-h)}
@@ -249,6 +261,12 @@ body{container-type:inline-size;position:relative;margin:0;
 /* any chance above zero shows at least one full cap */
 .meter i{display:block;block-size:100%;inline-size:max(8px,calc(var(--v) * 1%));background:var(--color-mark)}
 .meter i[data-end="0"]{inline-size:0}
+/* a result that leaves the team 2 points or more better off than it is now is green, 2 or more worse is red (for last
+   place, a lower chance of last is the better one); anything closer keeps the neutral colours. The figure and its bar. */
+.if[data-dir="up"] .fig{color:var(--color-good)}
+.if[data-dir="down"] .fig{color:var(--color-bad)}
+.if[data-dir="up"] .meter i{background:var(--color-good)}
+.if[data-dir="down"] .meter i{background:var(--color-bad)}
 .combos{display:grid;gap:4px}
 .combo{overflow-wrap:break-word}
 .combo .plus{color:var(--color-text-secondary);margin-inline:.35em}

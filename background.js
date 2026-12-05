@@ -1,5 +1,6 @@
 // Clinch background: reads your league (read-only), live NFL game state, computes win chances and keeps
-// them fresh: every minute while any game is on (or about to start), every 15 minutes otherwise.
+// them fresh: every minute while any game is on (or about to start) or the side panel is open, every 15 minutes
+// otherwise, and a few seconds after you click on your league's page (a lineup change, say).
 import { espnLeagueUrl, parseEspnLeague } from './lib/espn.js';
 import { sleeperUrls, indexRows, parseSleeperLeague } from './lib/sleeper.js';
 import { scoreboardUrl, parseScoreboard } from './lib/nfl.js';
@@ -146,11 +147,16 @@ function badge(v) {
   chrome.action.setBadgeBackgroundColor({ color: p >= 0.5 ? '#1d7548' : '#b0352d' });
 }
 
+// is the side panel open in any window? (Chrome 116+)
+const panelOpen = async () => {
+  try { return (await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL'] })).length > 0; } catch { return false; }
+};
+
 async function tick() {
   const v = (await get('view')) || {};
   const now = Date.now(), age = now - (v.updatedAt || 0);
   const soon = v.nextKick && v.nextKick - now < SOON_MS;
-  if (!v.updatedAt || ((v.live || soon) && age >= LIVE_MS) || age >= IDLE_MS) refresh();
+  if (!v.updatedAt || age >= IDLE_MS || (age >= LIVE_MS && (v.live || soon || await panelOpen()))) refresh();
 }
 
 chrome.runtime.onMessage.addListener((msg, sender, send) => {
@@ -168,7 +174,8 @@ chrome.runtime.onMessage.addListener((msg, sender, send) => {
     })();
     return true;
   }
-  if (msg.type === 'gwcRefresh') { refresh(); send({ ok: true }); return; }
+  // gwcPoke: you clicked on your league's page (the content scripts space these at least 20 s apart)
+  if (msg.type === 'gwcRefresh' || msg.type === 'gwcPoke') { refresh(); send({ ok: true }); return; }
   if (msg.type === 'gwcSetMyTeam' || msg.type === 'gwcUseSleeper') {
     (async () => {
       const cfg = (await get('config')) || {};

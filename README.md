@@ -50,7 +50,7 @@ Clinch is a Chrome extension that shows your live fantasy football win probabili
 
 - Your live win probability, with ESPN's or Sleeper's own number next to it (the labelled line on the bar).
 - Points so far and projected final scores, for your matchup and every other one in your league.
-- The number on the Clinch icon is your win chance. It updates every minute while games are on.
+- The number on the Clinch icon is your win chance. It updates every minute while games are on or the panel is open, and a few seconds after you change your lineup.
 
 **Season tab** (during the regular season)
 
