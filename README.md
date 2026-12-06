@@ -56,9 +56,9 @@ Clinch is a Chrome extension that shows your live fantasy football win probabili
 
 - Every team's odds to make the playoffs, get a bye and take the #1 seed. "In" and "Out" mean it's settled.
 - Ties in the standings follow your league's tiebreakers: points for on Sleeper, and your league's order on ESPN (points for or head-to-head first, then division record, points against and a coin flip), seeded one team at a time as ESPN does. A points-for lead settles a tie only once it can't be overturned: when the games are over, or when the gap is bigger than any swing in three seasons of league data.
-- Tap any team to see where it can finish and its odds in each race, including **last place** for leagues with a last-place punishment. "Safe" and "Locked" mean it's settled.
+- Tap any team to see where it can finish and its odds in each race, including **last place** for leagues with a last-place punishment. "Safe" and "Guaranteed" mean it's settled.
 - **"… odds if"**: the results this week that matter most, and the team's chance after each one. **Best case** and **Worst case** are every listed game going the team's way, or every one going against it.
-- **"Clinch … with"** and **"Eliminated from … contention with"** (for last place, **"Safe from last place with"** and **"Locked into last place with"**): the exact results that settle it this week.
+- **"Clinch … with"** and **"Eliminated from … contention with"** (for last place, **"Safe from last place with"** and **"Guaranteed last place with"**): the exact results that settle it this week.
 
 <img src="docs/images/panel-clinch-card.png" alt="A team's card: its finish odds, its #1 seed odds after each result, and the results that clinch the #1 seed" width="400">
 
@@ -72,8 +72,10 @@ We tested Clinch on 241 public Sleeper leagues from the 2025 season (17,690 matc
 
 - Clinch is read-only. It never changes anything in your league.
 - It reads your league from ESPN's fantasy API (with your own ESPN login) or from Sleeper's public API, and live NFL scores and game clocks from ESPN's public NFL scoreboard.
-- On ESPN and Sleeper league pages it only checks which league you have open. On ESPN it also reads your ESPN member ID, so it can tell which team is yours.
+- On ESPN and Sleeper league pages, it checks which league you have open. It also notices when you click on the page, so it can refresh a few seconds later; it never records what you clicked. On ESPN it reads your ESPN member ID, so it can tell which team is yours.
 - Everything stays in your browser. There's no Clinch server, no account and no tracking.
+- The full [privacy policy](PRIVACY.md) has the details.
+- Clinch is not affiliated with or endorsed by ESPN or Sleeper.
 
 ## License
 

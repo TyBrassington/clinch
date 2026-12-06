@@ -183,7 +183,7 @@ function teamCard(M, i) {
   if (nB > 1) stakes.push(mk('bye', nB, 'Bye', 'Bye', 'a bye', 'bye', t.pBye));
   if (nP > 1) stakes.push(mk('first', 1, '#1 seed', '#1 seed', 'the #1 seed', '#1 seed', t.pFirst));
   if (hasLast) stakes.push({ id: 'last', k: S.n - 1, label: 'Last place', odds: 'Last place', p: 1 - pLast, inv: true,
-    inT: 'Safe from last place with', outT: 'Locked into last place with' });
+    inT: 'Safe from last place with', outT: 'Guaranteed last place with' });
   const all = stakes.map(st => ({ ...st, e: exact(M, i, st.k) }));
   // a race is in the picker while it is still open, and not when the team's side of it never happens in the simulation
   // (only a tiebreak it can't realistically win keeps it alive)
@@ -192,9 +192,9 @@ function teamCard(M, i) {
   // the one you picked last, else the first that is still a real question
   const stake = open.find(st => st.id === stakePick) || open.find(st => st.p > 0.01 && st.p < 0.99) || open[0] || null;
   const chance = st => esc(pct(st.inv ? 1 - st.p : st.p));
-  // a closed race in one word: In or Out, Safe or Locked for last place. One the simulation never (or always) lands
+  // a closed race in one word: In or Out, Safe or Guaranteed for last place. One the simulation never (or always) lands
   // without it being certain keeps its <1% or >99%.
-  const state = st => (st.e && st.e.clinched ? (st.inv ? 'Safe' : 'In') : st.e && st.e.eliminated ? (st.inv ? 'Locked' : 'Out') : pct(st.inv ? 1 - st.p : st.p));
+  const state = st => (st.e && st.e.clinched ? (st.inv ? 'Safe' : 'In') : st.e && st.e.eliminated ? (st.inv ? 'Guaranteed' : 'Out') : pct(st.inv ? 1 - st.p : st.p));
   html += '<div class="races">';
   if (open.length > 1) html += `<div class="seg" data-n="${open.length}" role="group" aria-label="Races">` + open.map(st => `<button class="race" type="button" data-stake="${st.id}" data-k="race-${st.id}" aria-pressed="${st === stake}">`
     + `<span class="sm">${st.label}</span><span class="fig-lg">${chance(st)}</span></button>`).join('') + '</div>';
@@ -221,11 +221,11 @@ function teamCard(M, i) {
     const holds = (cons, m, med) => cons.every(([key, bit]) => (key === MED ? (med >> i) & 1 : (m >> key) & 1) === bit);
     const cond = cons => conditional(S, sim, i, k, (m, med) => holds(cons, m, med));
     const flip = cons => cons.map(([key, bit]) => [key, 1 - bit]);
-    // what a row shows: the chance after those results, [text, bar %]: settled (In / Out, or Safe / Locked for last
+    // what a row shows: the chance after those results, [text, bar %]: settled (In / Out, or Safe / Guaranteed for last
     // place, where the bar is the chance of finishing last) or the simulated chance
     const after = (cons, p) => {
       const s = settled(cons);
-      if (s) return stake.inv ? (s === 'In' ? ['Safe', 0] : ['Locked', 100]) : (s === 'In' ? ['In', 100] : ['Out', 0]);
+      if (s) return stake.inv ? (s === 'In' ? ['Safe', 0] : ['Guaranteed', 100]) : (s === 'In' ? ['In', 100] : ['Out', 0]);
       if (p == null) return null;
       const q = stake.inv ? 1 - p : p;
       return [pct(q), 100 * q];
@@ -259,7 +259,7 @@ function teamCard(M, i) {
     const now = Math.round(100 * (stake.inv ? 1 - stake.p : stake.p));
     const dir = v => {
       if (v[0] === 'In' || v[0] === 'Safe') return 'up';
-      if (v[0] === 'Out' || v[0] === 'Locked') return 'down';
+      if (v[0] === 'Out' || v[0] === 'Guaranteed') return 'down';
       const d = Math.round(v[1]) - now;
       return Math.abs(d) < 2 ? 'same' : (d > 0) !== !!stake.inv ? 'up' : 'down';
     };
