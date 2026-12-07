@@ -1,7 +1,7 @@
 // Side panel: renders what the background computed (chrome.storage 'view' and 'season'); the playoff simulation runs
 // here, on demand, from the 'season' input.
 import P from './lib/params.js';
-import { prepare, simulate, scenarios, conditional, rooting, termProb, seedOrder } from './lib/playoffs.js';
+import { prepare, simulate, scenarios, conditional, rooting, termProb, seedOrder, reached, DIV } from './lib/playoffs.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -136,7 +136,7 @@ const own = s => [null, s];
 const resultText = r => (typeof r === 'string' ? r : r[0] ? `${r[0]}\u00a0${r[1]}` : r[1]);
 const resultHtml = r => (typeof r === 'string' || !r[0] ? esc(resultText(r)) : `${esc(r[0])}\u00a0<span class="muted">${esc(r[1])}</span>`);
 const BEAT = 'Beat median', BELOW = 'Below median';
-// P(team i finishes within k) with this week's results fixed: games are fixed in a separate simulation, this team's
+// P(team i reaches stake k) with this week's results fixed: games are fixed in a separate simulation, this team's
 // median result (if any) is then conditioned on within it
 const MED = -1;
 function forced(M, i, k, cons) {
@@ -148,7 +148,7 @@ function forced(M, i, k, cons) {
     for (let s = 0; s < sim.N; s++) {
       if (med && ((sim.medMask[s] >> i) & 1) !== med[1]) continue;
       tot++;
-      if (sim.ranks[s * M.S.n + i] <= k) hit++;
+      if (reached(M.S, sim, s, i, k)) hit++;
     }
     M.forced.set(key, tot ? hit / tot : null);
   }
@@ -175,12 +175,18 @@ function teamCard(M, i) {
     + cols.map(([lab, p]) => `<li>${on(p) ? `<span class="fig">${Math.round(100 * p)}<span class="u">%</span></span><i class="col" data-g="f:${esc(S.ids[i])}:${lab}" style="--v:${(100 * p).toFixed(1)}"></i>` : ''}</li>`).join('') + '</ol>'
     + '<ol class="fin-x sm">' + cols.map(([lab, p]) => `<li${on(p) ? '' : ' class="muted"'}>${lab}<span class="sr-only"> ${on(p) ? Math.round(100 * p) + '%' : p > 0 ? '&lt;1%' : '0%'}</span></li>`).join('') + '</ol></div>';
 
-  // everything this team can still play for (playoffs, bye, #1 seed, last place); pick which one the rest of the card is about.
-  // Each stake is "finish within k" (p); label: its name; odds: "Playoff odds if"; inT / outT: the scenario titles.
-  // Last place is k = n - 1 (finish anywhere but last), shown the other way round (inv): the chance of finishing last.
+  // everything this team can still play for (playoffs, division, bye, #1 seed, last place); pick which one the rest of the
+  // card is about. Each stake is "finish within k" or k = DIV, win the division (p); label: its name; odds: "Playoff odds
+  // if"; inT / outT: the scenario titles. Last place is k = n - 1 (finish anywhere but last), shown the other way round
+  // (inv): the chance of finishing last.
   const mk = (id, k, label, odds, spot, race, p) => ({ id, k, label, odds, p, inT: `Clinch ${spot} with`, outT: `Eliminated from ${race} contention with` });
   const stakes = [mk('playoffs', nP, 'Playoffs', 'Playoff', 'a playoff spot', 'playoff', t.pPlayoff)];
-  if (nB > 1) stakes.push(mk('bye', nB, 'Bye', 'Bye', 'a bye', 'bye', t.pBye));
+  // division winners are seeded first, so with as many divisions as playoff spots the division is the playoff race, and
+  // with as many as byes it is the bye race: then that race is shown once, as Playoffs, or as Division
+  const nD = S.nDiv;
+  const hasDiv = S.useDiv && S.div[i] >= 0 && nD !== nP;
+  if (hasDiv) stakes.push(mk('div', DIV, 'Division', 'Division', 'the division', 'division', t.pDiv));
+  if (nB > 1 && !(hasDiv && nD === nB)) stakes.push(mk('bye', nB, 'Bye', 'Bye', 'a bye', 'bye', t.pBye));
   if (nP > 1) stakes.push(mk('first', 1, '#1 seed', '#1 seed', 'the #1 seed', '#1 seed', t.pFirst));
   if (hasLast) stakes.push({ id: 'last', k: S.n - 1, label: 'Last place', odds: 'Last place', p: 1 - pLast, inv: true,
     inT: 'Safe from last place with', outT: 'Guaranteed last place with' });

@@ -1,7 +1,7 @@
 // Playoff engine self-consistency: exact clinch/elimination calls must agree with the simulation (an IN combination
 // must give 100% in every simulated season, OUT 0%), probabilities must add up, and lineups must respect slots.
 // Usage: node test/playoffs.test.mjs
-import { prepare, simulate, scenarios, conditional, bestLineup, seedOrder, DEFAULT_HP, TIEBREAKS } from '../lib/playoffs.js';
+import { prepare, simulate, scenarios, conditional, bestLineup, seedOrder, reached, DIV, DEFAULT_HP, TIEBREAKS } from '../lib/playoffs.js';
 
 let fails = 0;
 const check = (ok, msg) => { if (!ok) { fails++; console.log('FAIL', msg); } };
@@ -60,6 +60,9 @@ const cases = [
   { n: 10, R: 14, w: 13, nPlayoff: 4, median: true, seed: 6 },
   { n: 12, R: 14, w: 14, nPlayoff: 6, divs: 2, median: true, seed: 7 },
   { n: 8, R: 14, w: 12, nPlayoff: 4, seed: 8 },
+  { n: 10, R: 14, w: 12, nPlayoff: 4, divs: 2, seed: 10 },
+  { n: 12, R: 14, w: 13, nPlayoff: 6, divs: 4, median: true, seed: 11 },
+  { n: 8, R: 14, w: 13, nPlayoff: 2, divs: 4, seed: 12 },
 ];
 const CHAINS = [TIEBREAKS.sleeper, TIEBREAKS.H2H_RECORD, TIEBREAKS.INTRA_DIVISION_RECORD];
 let nIn = 0, nOut = 0, nOpen = 0;
@@ -70,8 +73,15 @@ for (const c of cases.flatMap(c => CHAINS.map(tiebreak => ({ ...c, tiebreak })))
   const sumP = sim.teams.reduce((a, t) => a + t.pPlayoff, 0);
   check(Math.abs(sumP - c.nPlayoff) < 1e-9, `sum pPlayoff = nPlayoff (${sumP}) case ${c.seed}`);
   for (const t of sim.teams) check(Math.abs(t.rank.reduce((a, b) => a + b, 0) - 1) < 1e-9, 'rank dist sums to 1');
+  // one division winner per division per season, always a playoff team when there are no more divisions than spots
+  if (S.useDiv) for (let d = 0; d < S.nDiv; d++) {
+    const sumD = sim.teams.reduce((a, t, i) => a + (S.div[i] === d ? t.pDiv : 0), 0);
+    check(Math.abs(sumD - 1) < 1e-9, `sum pDiv in division ${d} = 1 (${sumD}) case ${c.seed}`);
+  }
+  if (S.useDiv && S.nDiv <= c.nPlayoff) for (let s = 0; s < sim.N; s++) for (let i = 0; i < S.n; i++)
+    if (sim.dwon[s * S.n + i]) check(sim.ranks[s * S.n + i] <= S.nDiv, `division winner seeded ${sim.ranks[s * S.n + i]} (case ${c.seed})`);
   for (let i = 0; i < S.n; i++) {
-    for (const k of [c.nPlayoff, 1, S.n - 1]) {           // playoffs, #1 seed, not last
+    for (const k of [c.nPlayoff, 1, S.n - 1, ...(S.useDiv ? [DIV] : [])]) {   // playoffs, #1 seed, not last, division
       const sc = scenarios(S, i, k);
       if (!sc) continue;
       const openIdx = S.curG.map((g, gi) => gi).filter(gi => !S.curG[gi].final);
@@ -104,8 +114,8 @@ for (const c of cases) {
   const S = prepare(league(c), { a: 0, b: 1, tau2: 30, c: 1.2, d: 2 });
   const sim = simulate(S, { n: 4000, seed: 7 });
   const openIdx = S.curG.map((g, gi) => gi).filter(gi => !S.curG[gi].final);
-  for (const i of [0, Math.floor(S.n / 2), S.n - 1]) {
-    const k = c.nPlayoff, sc = scenarios(S, i, k);
+  for (const i of [0, Math.floor(S.n / 2), S.n - 1]) for (const k of [c.nPlayoff, ...(S.useDiv ? [DIV] : [])]) {
+    const sc = scenarios(S, i, k);
     if (sc) for (const val of [1, -1]) {
       const combs = [...sc.status.keys()].filter(x => sc.status[x] === val).slice(0, 6);
       for (const comb of combs) {
@@ -114,7 +124,7 @@ for (const c of cases) {
         for (let s = 0; s < fs.N; s++) {
           for (let v = 0; v < openIdx.length; v++) check(((fs.curMask[s] >> openIdx[v]) & 1) === ((comb >> v) & 1), 'forced result not applied');
           if (sc.vars.length > openIdx.length && ((fs.medMask[s] >> i) & 1) !== ((comb >> openIdx.length) & 1)) continue;
-          tot++; if (fs.ranks[s * S.n + i] <= k) hit++;
+          tot++; if (reached(S, fs, s, i, k)) hit++;
         }
         if (!tot) continue;
         nForced++;
@@ -125,7 +135,7 @@ for (const c of cases) {
       const pr = conditional(S, sim, i, k, m => ((m >> gi) & 1) === bit);
       if (!pr || pr.n < 400) continue;
       const fs = simulate(S, { n: 4000, seed: 13, force: new Map([[gi, bit]]) });
-      let hit = 0; for (let s = 0; s < fs.N; s++) if (fs.ranks[s * S.n + i] <= k) hit++;
+      let hit = 0; for (let s = 0; s < fs.N; s++) if (reached(S, fs, s, i, k)) hit++;
       const pf = hit / fs.N, se = Math.sqrt(Math.max(pr.p * (1 - pr.p), 0.01) * (1 / pr.n + 1 / fs.N));
       check(Math.abs(pf - pr.p) < 4.5 * se, `forced ${pf.toFixed(3)} vs conditional ${pr.p.toFixed(3)} (case ${c.seed} team ${i} game ${gi})`);
     }
@@ -145,8 +155,8 @@ let nFinal = 0;
 for (const c of cases) for (const tiebreak of CHAINS) {
   const S = prepare(league({ ...c, w: c.R, final: true, tiebreak }), { a: 0, b: 1, tau2: 30, c: 1.2, d: 2 });
   const sim = simulate(S, { n: 1, seed: 3 });
-  for (let i = 0; i < S.n; i++) for (const k of [c.nPlayoff, 2, 1, S.n - 1]) {
-    const sc = scenarios(S, i, k), want = sim.ranks[i] <= k ? 1 : -1;
+  for (let i = 0; i < S.n; i++) for (const k of [c.nPlayoff, 2, 1, S.n - 1, ...(S.useDiv ? [DIV] : [])]) {
+    const sc = scenarios(S, i, k), want = reached(S, sim, 0, i, k) ? 1 : -1;
     nFinal++;
     check(sc && sc.status.length === 1 && sc.status[0] === want, `final week: status ${sc && sc.status[0]} want ${want} (case ${c.seed} ${tiebreak[0]} team ${i} k ${k})`);
   }
